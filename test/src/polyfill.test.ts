@@ -8,8 +8,8 @@ import {
 } from "message-channel-api";
 import { describe, expect, test } from "vitest";
 
-const waitForTurn = (): Promise<void> => {
-    return new Promise<void>((resolve: () => void): void => {
+const waitForTurn = async (): Promise<void> => {
+    return await new Promise<void>((resolve: () => void): void => {
         setTimeout(resolve, 0);
     });
 };
@@ -64,9 +64,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "later",
-        ]);
+        expect(received).toEqual(["later"]);
     });
 
     test("queues addEventListener messages until the port starts", async (): Promise<void> => {
@@ -88,9 +86,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "queued",
-        ]);
+        expect(received).toEqual(["queued"]);
     });
 
     test("flushes queued messages in posting order after start", async (): Promise<void> => {
@@ -123,11 +119,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await allMessagesReceived;
 
-        expect(received).toEqual([
-            "first",
-            "second",
-            "third",
-        ]);
+        expect(received).toEqual(["first", "second", "third"]);
     });
 
     test("removeEventListener stops message delivery", async (): Promise<void> => {
@@ -173,9 +165,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "kept",
-        ]);
+        expect(received).toEqual(["kept"]);
     });
 
     test("ignores duplicate listener registrations with the same capture option", async (): Promise<void> => {
@@ -197,9 +187,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "once",
-        ]);
+        expect(received).toEqual(["once"]);
     });
 
     test("supports event listener objects", async (): Promise<void> => {
@@ -228,13 +216,8 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "object-listener",
-        ]);
-        expect(observedTargets).toEqual([
-            channel.port2,
-            channel.port2,
-        ]);
+        expect(received).toEqual(["object-listener"]);
+        expect(observedTargets).toEqual([channel.port2, channel.port2]);
     });
 
     test("supports once listeners for message events", async (): Promise<void> => {
@@ -259,9 +242,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "first",
-        ]);
+        expect(received).toEqual(["first"]);
     });
 
     test("stopImmediatePropagation prevents later listeners from running", async (): Promise<void> => {
@@ -284,9 +265,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "first-listener",
-        ]);
+        expect(received).toEqual(["first-listener"]);
     });
 
     test("delivers queued messages one task at a time", async (): Promise<void> => {
@@ -316,7 +295,7 @@ describe("MessageChannelPolyfill", (): void => {
 
             received.push(data);
 
-            Promise.resolve().then((): void => {
+            void Promise.resolve().then((): void => {
                 received.push(`micro:${data}`);
 
                 if (data === "first") {
@@ -332,10 +311,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         channel.port1.postMessage("second");
 
-        expect(await afterFirstMessageTask).toEqual([
-            "first",
-            "micro:first",
-        ]);
+        expect(await afterFirstMessageTask).toEqual(["first", "micro:first"]);
 
         await afterSecondMessageTask;
 
@@ -360,9 +336,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "queued",
-        ]);
+        expect(received).toEqual(["queued"]);
     });
 
     test("replacing onmessage uses only the latest handler", async (): Promise<void> => {
@@ -383,9 +357,7 @@ describe("MessageChannelPolyfill", (): void => {
         await waitForTurn();
 
         expect(firstHandlerCalls).toEqual([]);
-        expect(secondHandlerCalls).toEqual([
-            "latest-only",
-        ]);
+        expect(secondHandlerCalls).toEqual(["latest-only"]);
     });
 
     test("setting onmessage to null removes the property listener before dispatch", async (): Promise<void> => {
@@ -427,9 +399,7 @@ describe("MessageChannelPolyfill", (): void => {
         expect(capturedEvent.srcElement).toBe(channel.port2);
         expect(capturedEvent.currentTarget).toBeNull();
         expect(capturedEvent.eventPhase).toBe(capturedEvent.AT_TARGET);
-        expect(capturedEvent.composedPath()).toEqual([
-            channel.port2,
-        ]);
+        expect(capturedEvent.composedPath()).toEqual([channel.port2]);
         expect(capturedEvent.bubbles).toBe(false);
         expect(capturedEvent.cancelable).toBe(false);
         expect(capturedEvent.composed).toBe(false);
@@ -476,9 +446,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         await waitForTurn();
 
-        expect(received).toEqual([
-            "first",
-        ]);
+        expect(received).toEqual(["first"]);
     });
 
     test("closing one port detangles both sides", async (): Promise<void> => {
@@ -529,7 +497,7 @@ describe("MessageChannelPolyfill", (): void => {
         channel.port2.onmessage = (event: MessageEvent<unknown>): void => {
             received.push(event.data as string);
 
-            Promise.resolve().then((): void => {
+            void Promise.resolve().then((): void => {
                 received.push("micro:message");
                 resolveAfterMessageTask?.(received.slice());
             });
@@ -544,16 +512,9 @@ describe("MessageChannelPolyfill", (): void => {
 
         channel.port1.close();
 
-        expect(await afterMessageTask).toEqual([
-            "value",
-            "micro:message",
-        ]);
+        expect(await afterMessageTask).toEqual(["value", "micro:message"]);
 
-        expect(await afterClose).toEqual([
-            "value",
-            "micro:message",
-            "close",
-        ]);
+        expect(await afterClose).toEqual(["value", "micro:message", "close"]);
     });
 
     test("dispatches close after queued messages on a started port", async (): Promise<void> => {
@@ -580,11 +541,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         channel.port1.close();
 
-        expect(await closeReceived).toEqual([
-            "first",
-            "second",
-            "close",
-        ]);
+        expect(await closeReceived).toEqual(["first", "second", "close"]);
     });
 
     test("dispatches close without starting the port and preserves queued messages", async (): Promise<void> => {
@@ -617,16 +574,11 @@ describe("MessageChannelPolyfill", (): void => {
 
         channel.port1.close();
 
-        expect(await closeReceived).toEqual([
-            "close",
-        ]);
+        expect(await closeReceived).toEqual(["close"]);
 
         channel.port2.start();
 
-        expect(await queuedMessageReceived).toEqual([
-            "close",
-            "queued",
-        ]);
+        expect(await queuedMessageReceived).toEqual(["close", "queued"]);
     });
 
     test("supports transfer lists", async (): Promise<void> => {
@@ -649,9 +601,7 @@ describe("MessageChannelPolyfill", (): void => {
 
         view[0] = 7;
 
-        channel.port1.postMessage(buffer, [
-            buffer,
-        ]);
+        channel.port1.postMessage(buffer, [buffer]);
 
         const receivedBuffer: ArrayBuffer = await receivedBufferPromise;
 
@@ -681,9 +631,7 @@ describe("MessageChannelPolyfill", (): void => {
         view[0] = 11;
 
         channel.port1.postMessage(buffer, {
-            transfer: [
-                buffer,
-            ],
+            transfer: [buffer],
         });
 
         const receivedBuffer: ArrayBuffer = await receivedBufferPromise;
@@ -706,7 +654,7 @@ describe("MessageChannelPolyfill", (): void => {
             channel.port1.postMessage({
                 value: Symbol("not-cloneable"),
             });
-        }).toThrow();
+        }).toThrow(/clone/i);
 
         expect(messageErrorCalls).toBe(0);
     });

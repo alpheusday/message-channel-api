@@ -3,28 +3,34 @@
     "version": "0.1.0",
     "description": "A MessageChannel API",
     "keywords": [
-        "messagechannel",
+        "javascript",
+        "js",
         "message-channel",
-        "messageport",
         "message-port",
+        "messagechannel",
+        "messageport",
         "polyfill",
         "ts",
-        "typescript",
-        "js",
-        "javascript"
+        "typescript"
     ],
     "homepage": "https://github.com/alpheusday/message-channel-api",
     "bugs": "https://github.com/alpheusday/message-channel-api/issues",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/alpheusday/message-channel-api.git",
-        "directory": "package"
-    },
     "license": "MIT",
     "author": {
         "name": "Alpheus",
         "email": "contact@alphe.us"
     },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/alpheusday/message-channel-api.git",
+        "directory": "package"
+    },
+    "files": [
+        "dist"
+    ],
+    "main": "./dist/index.js",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.ts",
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
@@ -37,11 +43,5 @@
             "require": "./dist/polyfill.js"
         },
         "./package.json": "./package.json"
-    },
-    "main": "./dist/index.js",
-    "module": "./dist/index.mjs",
-    "types": "./dist/index.d.ts",
-    "files": [
-        "dist"
-    ]
+    }
 }

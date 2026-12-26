@@ -13,10 +13,11 @@ import {
 } from "#/classes/port/dispatch";
 import { MessagePortEventTarget } from "#/classes/port/event";
 import {
-    connectMessagePorts,
     getMessagePortState,
     initializeMessagePortState,
 } from "#/classes/port/state";
+
+export { connectMessagePorts } from "#/classes/port/state";
 
 function handleMessagePropertyListener(
     this: MessagePortPolyfill,
@@ -82,7 +83,7 @@ class MessagePortPolyfill extends MessagePortEventTarget {
                 state[registeredKey] = false;
             }
 
-            return void 0;
+            return;
         }
 
         if (!state[registeredKey]) {
@@ -114,7 +115,9 @@ class MessagePortPolyfill extends MessagePortEventTarget {
         return getMessagePortState(this).onmessageerror;
     }
 
-    public set onmessageerror(handler: MessagePortEventHandler<"messageerror">) {
+    public set onmessageerror(
+        handler: MessagePortEventHandler<"messageerror">,
+    ) {
         this.setPropertyListener(
             "messageerror",
             handler,
@@ -141,7 +144,7 @@ class MessagePortPolyfill extends MessagePortEventTarget {
     public close(): void {
         const state: MessagePortState = getMessagePortState(this);
 
-        if (state.closed) return void 0;
+        if (state.closed) return;
 
         state.closed = true;
         state.started = false;
@@ -167,13 +170,13 @@ class MessagePortPolyfill extends MessagePortEventTarget {
     ): void {
         const state: MessagePortState = getMessagePortState(this);
 
-        if (state.closed || state.entangledPort === null) return void 0;
+        if (state.closed || state.entangledPort === null) return;
 
         const entangledPortState: MessagePortState = getMessagePortState(
             state.entangledPort,
         );
 
-        if (entangledPortState.closed) return void 0;
+        if (entangledPortState.closed) return;
 
         const clonedMessage: unknown = cloneMessageValue(
             message,
@@ -186,7 +189,7 @@ class MessagePortPolyfill extends MessagePortEventTarget {
     public start(): void {
         const state: MessagePortState = getMessagePortState(this);
 
-        if (state.closed || state.started) return void 0;
+        if (state.closed || state.started) return;
 
         state.started = true;
 
@@ -194,4 +197,4 @@ class MessagePortPolyfill extends MessagePortEventTarget {
     }
 }
 
-export { connectMessagePorts, MessagePortPolyfill };
+export { MessagePortPolyfill };

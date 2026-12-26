@@ -1,7 +1,7 @@
 import type { MessagePortState } from "#/@types/port";
 import type { MessagePortPolyfill } from "#/classes/port";
 
-import { createMessageEvent, createPortEvent } from "#/classes/port/clone";
+import { createMessageEvent, createPortEvent } from "#/classes/port/event";
 import { getMessagePortState } from "#/classes/port/state";
 
 const enqueueTask = (callback: () => void): void => {
@@ -13,15 +13,18 @@ const enqueueTask = (callback: () => void): void => {
 
     if (typeof globalScope.setImmediate === "function") {
         globalScope.setImmediate(callback);
-        return void 0;
+        return;
     }
 
     if (typeof setTimeout === "function") {
         setTimeout(callback, 0);
-        return void 0;
+        return;
     }
 
-    Promise.resolve().then(callback);
+    void Promise.resolve().then((): void => {
+        // oxlint-disable-next-line promise/no-callback-in-promise -- Promise is the last-resort task scheduler.
+        callback();
+    });
 };
 
 const resetMessageQueue = (state: MessagePortState): void => {
@@ -64,7 +67,7 @@ const scheduleMessageDispatch = (port: MessagePortPolyfill): void => {
             !state.started) &&
             !state.closePending)
     ) {
-        return void 0;
+        return;
     }
 
     state.dispatchScheduled = true;
@@ -81,7 +84,7 @@ const scheduleMessageDispatch = (port: MessagePortPolyfill): void => {
 const enqueueMessage = (port: MessagePortPolyfill, message: unknown): void => {
     const state: MessagePortState = getMessagePortState(port);
 
-    if (state.closed) return void 0;
+    if (state.closed) return;
 
     state.messageQueue.push(message);
 
@@ -91,7 +94,7 @@ const enqueueMessage = (port: MessagePortPolyfill, message: unknown): void => {
 const enqueuePortCloseEvent = (port: MessagePortPolyfill): void => {
     const state: MessagePortState = getMessagePortState(port);
 
-    if (state.closed || state.closePending) return void 0;
+    if (state.closed || state.closePending) return;
 
     state.closePending = true;
 

@@ -4,8 +4,6 @@ import type {
     TypedArrayConstructor,
 } from "#/@types/port";
 
-import { createMessageEvent, createPortEvent } from "#/classes/port/event";
-
 const createDataCloneError = (message: string): Error => {
     if (typeof DOMException === "function") {
         return new DOMException(message, "DataCloneError");
@@ -68,7 +66,7 @@ const cloneFallbackValue = (
     }
 
     if (value instanceof Date) {
-        return new Date(value.getTime());
+        return new Date(value);
     }
 
     if (value instanceof RegExp) {
@@ -76,11 +74,11 @@ const cloneFallbackValue = (
     }
 
     if (value instanceof ArrayBuffer) {
-        const clone: ArrayBuffer = value.slice(0);
+        const clonedArrayBuffer: ArrayBuffer = value.slice(0);
 
-        context.seen.set(value, clone);
+        context.seen.set(value, clonedArrayBuffer);
 
-        return clone;
+        return clonedArrayBuffer;
     }
 
     if (isSharedArrayBuffer(value)) {
@@ -94,99 +92,97 @@ const cloneFallbackValue = (
         ) as ArrayBufferLike;
 
         if (value instanceof DataView) {
-            const clone: DataView = new DataView(
+            const clonedDataView: DataView = new DataView(
                 clonedBuffer,
                 value.byteOffset,
                 value.byteLength,
             );
 
-            context.seen.set(value, clone);
+            context.seen.set(value, clonedDataView);
 
-            return clone;
+            return clonedDataView;
         }
 
         if (isTypedArray(value)) {
             const TypedArrayClass: TypedArrayConstructor =
                 value.constructor as TypedArrayConstructor;
-            const clone: TypedArray = new TypedArrayClass(
+            const clonedTypedArray: TypedArray = new TypedArrayClass(
                 clonedBuffer,
                 value.byteOffset,
                 value.length,
             );
 
-            context.seen.set(value, clone);
+            context.seen.set(value, clonedTypedArray);
 
-            return clone;
+            return clonedTypedArray;
         }
     }
 
     if (Array.isArray(value)) {
-        const clone: unknown[] = new Array<unknown>(value.length);
+        const clonedArray: unknown[] = Array.from({ length: value.length });
 
-        context.seen.set(value, clone);
+        context.seen.set(value, clonedArray);
 
         for (let index: number = 0; index < value.length; index += 1) {
-            clone[index] = cloneFallbackValue(value[index], context);
+            clonedArray[index] = cloneFallbackValue(value[index], context);
         }
 
-        return clone;
+        return clonedArray;
     }
 
     if (value instanceof Map) {
-        const clone: Map<unknown, unknown> = new Map<unknown, unknown>();
+        const clonedMap: Map<unknown, unknown> = new Map<unknown, unknown>();
 
-        context.seen.set(value, clone);
+        context.seen.set(value, clonedMap);
 
         for (const [entryKey, entryValue] of value.entries()) {
-            clone.set(
+            clonedMap.set(
                 cloneFallbackValue(entryKey, context),
                 cloneFallbackValue(entryValue, context),
             );
         }
 
-        return clone;
+        return clonedMap;
     }
 
     if (value instanceof Set) {
-        const clone: Set<unknown> = new Set<unknown>();
+        const clonedSet: Set<unknown> = new Set<unknown>();
 
-        context.seen.set(value, clone);
+        context.seen.set(value, clonedSet);
 
         for (const entryValue of value.values()) {
-            clone.add(cloneFallbackValue(entryValue, context));
+            clonedSet.add(cloneFallbackValue(entryValue, context));
         }
 
-        return clone;
+        return clonedSet;
     }
 
-    const prototype: object | null = Object.getPrototypeOf(value);
+    const prototype: object | null = Object.getPrototypeOf(value) as
+        | object
+        | null;
 
     if (prototype !== Object.prototype && prototype !== null) {
         throw createDataCloneError("The provided value cannot be cloned.");
     }
 
-    const clone: Record<PropertyKey, unknown> = Object.create(
+    const clonedObject: Record<PropertyKey, unknown> = Object.create(
         prototype,
     ) as Record<PropertyKey, unknown>;
 
-    context.seen.set(value, clone);
+    context.seen.set(value, clonedObject);
 
     for (const key of Reflect.ownKeys(value)) {
         const descriptor: PropertyDescriptor | undefined =
             Object.getOwnPropertyDescriptor(value, key);
 
-        if (
-            typeof descriptor === "undefined" ||
-            descriptor.enumerable !== true ||
-            !("value" in descriptor)
-        ) {
+        if (descriptor?.enumerable !== true || !("value" in descriptor)) {
             continue;
         }
 
-        clone[key] = cloneFallbackValue(descriptor.value, context);
+        clonedObject[key] = cloneFallbackValue(descriptor.value, context);
     }
 
-    return clone;
+    return clonedObject;
 };
 
 const cloneMessageValue = (
@@ -218,4 +214,4 @@ const cloneMessageValue = (
     });
 };
 
-export { cloneMessageValue, createMessageEvent, createPortEvent };
+export { cloneMessageValue };
