@@ -13,7 +13,12 @@ declare const global: MessageChannelPolyfillTarget | undefined;
 
 const createMessageChannelPolyfillTargetFallback =
     (): MessageChannelPolyfillTarget => {
-        return Function("return this")() as MessageChannelPolyfillTarget;
+        // oxlint-disable-next-line typescript/no-implied-eval -- Legacy fallback without a global object.
+        const getGlobal: () => unknown = new Function(
+            "return this",
+        ) as () => unknown;
+
+        return getGlobal() as MessageChannelPolyfillTarget;
     };
 
 const selectMessageChannelPolyfillTarget = (
@@ -34,6 +39,7 @@ const selectMessageChannelPolyfillTarget = (
     return fallback();
 };
 
+// oxlint-disable unicorn/prefer-global-this -- Target selection checks each global explicitly.
 const getDefaultMessageChannelPolyfillTarget =
     (): MessageChannelPolyfillTarget => {
         return selectMessageChannelPolyfillTarget({
@@ -52,6 +58,7 @@ const getDefaultMessageChannelPolyfillTarget =
             global: typeof global === "undefined" ? void 0 : global,
         });
     };
+// oxlint-enable unicorn/prefer-global-this
 
 export {
     getDefaultMessageChannelPolyfillTarget,

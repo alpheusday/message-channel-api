@@ -1,6 +1,17 @@
-import type { MessageChannelPolyfillTarget } from "message-channel-api";
+import type { MessageChannelPolyfill } from "message-channel-api";
+
+import type { MessageChannelPolyfillTarget } from "../../package/src/@types/target";
+import type { selectMessageChannelPolyfillTarget } from "../../package/src/functions/target";
 
 import { describe, expect, test, vi } from "vitest";
+
+type MessageChannelApiModule = {
+    MessageChannelPolyfill: typeof MessageChannelPolyfill;
+};
+
+type TargetModule = {
+    selectMessageChannelPolyfillTarget: typeof selectMessageChannelPolyfillTarget;
+};
 
 type TestGlobalValues = {
     Event?: typeof Event;
@@ -10,20 +21,20 @@ type TestGlobalValues = {
     structuredClone?: typeof structuredClone;
 };
 
-const waitForTurn = (): Promise<void> => {
-    return new Promise<void>((resolve: () => void): void => {
+const waitForTurn = async (): Promise<void> => {
+    return await new Promise<void>((resolve: () => void): void => {
         setTimeout(resolve, 0);
     });
 };
 
-const restoreTestGlobalValue = <TValue>(
+const restoreTestGlobalValue = (
     target: Record<string, unknown>,
     key: string,
-    value: TValue | undefined,
+    value: unknown,
 ): void => {
     if (typeof value === "undefined") {
         Reflect.deleteProperty(target, key);
-        return void 0;
+        return;
     }
 
     Object.defineProperty(target, key, {
@@ -35,9 +46,7 @@ const restoreTestGlobalValue = <TValue>(
 };
 
 const withMissingModernGlobals = async (
-    callback: (
-        packageModule: typeof import("message-channel-api"),
-    ) => Promise<void>,
+    callback: (packageModule: MessageChannelApiModule) => Promise<void>,
 ): Promise<void> => {
     vi.resetModules();
 
@@ -58,7 +67,7 @@ const withMissingModernGlobals = async (
     Reflect.deleteProperty(root, "structuredClone");
 
     try {
-        const packageModule: typeof import("message-channel-api") =
+        const packageModule: MessageChannelApiModule =
             await import("message-channel-api");
 
         await callback(packageModule);
@@ -92,9 +101,7 @@ const withMissingModernGlobals = async (
 describe("ES2015 compatibility", (): void => {
     test("works without modern event and clone globals", async (): Promise<void> => {
         await withMissingModernGlobals(
-            async (
-                packageModule: typeof import("message-channel-api"),
-            ): Promise<void> => {
+            async (packageModule: MessageChannelApiModule): Promise<void> => {
                 const channel: InstanceType<
                     typeof packageModule.MessageChannelPolyfill
                 > = new packageModule.MessageChannelPolyfill();
@@ -136,20 +143,14 @@ describe("ES2015 compatibility", (): void => {
 
     test("clones fallback-supported built-ins without structuredClone", async (): Promise<void> => {
         await withMissingModernGlobals(
-            async (
-                packageModule: typeof import("message-channel-api"),
-            ): Promise<void> => {
+            async (packageModule: MessageChannelApiModule): Promise<void> => {
                 const channel: InstanceType<
                     typeof packageModule.MessageChannelPolyfill
                 > = new packageModule.MessageChannelPolyfill();
 
                 const received: unknown[] = [];
 
-                const typedArray: Uint8Array = new Uint8Array([
-                    1,
-                    2,
-                    3,
-                ]);
+                const typedArray: Uint8Array = new Uint8Array([1, 2, 3]);
 
                 const payload: {
                     createdAt: Date;
@@ -178,10 +179,7 @@ describe("ES2015 compatibility", (): void => {
                             },
                         ],
                     ]),
-                    set: new Set<number>([
-                        1,
-                        2,
-                    ]),
+                    set: new Set<number>([1, 2]),
                     typedArray,
                 };
 
@@ -224,15 +222,8 @@ describe("ES2015 compatibility", (): void => {
                                 },
                             ],
                         ]),
-                        set: new Set<number>([
-                            1,
-                            2,
-                        ]),
-                        typedArray: new Uint8Array([
-                            1,
-                            2,
-                            3,
-                        ]),
+                        set: new Set<number>([1, 2]),
+                        typedArray: new Uint8Array([1, 2, 3]),
                     },
                 ]);
             },
@@ -241,9 +232,7 @@ describe("ES2015 compatibility", (): void => {
 
     test("throws for transfer lists without structuredClone", async (): Promise<void> => {
         await withMissingModernGlobals(
-            async (
-                packageModule: typeof import("message-channel-api"),
-            ): Promise<void> => {
+            async (packageModule: MessageChannelApiModule): Promise<void> => {
                 const channel: InstanceType<
                     typeof packageModule.MessageChannelPolyfill
                 > = new packageModule.MessageChannelPolyfill();
@@ -251,9 +240,7 @@ describe("ES2015 compatibility", (): void => {
                 const buffer: ArrayBuffer = new ArrayBuffer(8);
 
                 expect((): void => {
-                    channel.port1.postMessage(buffer, [
-                        buffer,
-                    ]);
+                    channel.port1.postMessage(buffer, [buffer]);
                 }).toThrow("Transfer lists require structuredClone support.");
             },
         );
@@ -261,9 +248,7 @@ describe("ES2015 compatibility", (): void => {
 
     test("throws for non-cloneable values without structuredClone", async (): Promise<void> => {
         await withMissingModernGlobals(
-            async (
-                packageModule: typeof import("message-channel-api"),
-            ): Promise<void> => {
+            async (packageModule: MessageChannelApiModule): Promise<void> => {
                 const channel: InstanceType<
                     typeof packageModule.MessageChannelPolyfill
                 > = new packageModule.MessageChannelPolyfill();
@@ -279,9 +264,7 @@ describe("ES2015 compatibility", (): void => {
 
     test("preserves cyclic references without structuredClone", async (): Promise<void> => {
         await withMissingModernGlobals(
-            async (
-                packageModule: typeof import("message-channel-api"),
-            ): Promise<void> => {
+            async (packageModule: MessageChannelApiModule): Promise<void> => {
                 const channel: InstanceType<
                     typeof packageModule.MessageChannelPolyfill
                 > = new packageModule.MessageChannelPolyfill();
@@ -314,9 +297,7 @@ describe("ES2015 compatibility", (): void => {
 
     test("preserves repeated shared references without structuredClone", async (): Promise<void> => {
         await withMissingModernGlobals(
-            async (
-                packageModule: typeof import("message-channel-api"),
-            ): Promise<void> => {
+            async (packageModule: MessageChannelApiModule): Promise<void> => {
                 const channel: InstanceType<
                     typeof packageModule.MessageChannelPolyfill
                 > = new packageModule.MessageChannelPolyfill();
@@ -374,7 +355,7 @@ describe("ES2015 compatibility", (): void => {
     });
 
     test("selects install targets without requiring globalThis", async (): Promise<void> => {
-        const targetModule: typeof import("../../package/src/functions/target") =
+        const targetModule: TargetModule =
             await import("../../package/src/functions/target");
 
         const selfTarget: MessageChannelPolyfillTarget = {};
