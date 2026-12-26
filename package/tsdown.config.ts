@@ -11,9 +11,5 @@ export default defineConfig(
         platform: "browser",
         unbundle: true,
     },
-    [
-        esmPreset(),
-        cjsPreset(),
-        dtsPreset(),
-    ],
+    [esmPreset(), cjsPreset(), dtsPreset()],
 );

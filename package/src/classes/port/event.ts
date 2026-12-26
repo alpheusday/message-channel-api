@@ -40,6 +40,98 @@ const invokeMessagePortEventListener = (
     callback.handleEvent(event);
 };
 
+class MessagePortEvent implements Event {
+    private currentEventTarget: EventTarget | null = null;
+    private defaultPreventedState: boolean = false;
+    private immediatePropagationStoppedState: boolean = false;
+    private targetEventTarget: EventTarget | null = null;
+
+    public readonly AT_TARGET = 2 as const;
+    public readonly BUBBLING_PHASE = 3 as const;
+    public readonly CAPTURING_PHASE = 1 as const;
+    public readonly NONE = 0 as const;
+    public readonly bubbles: boolean = false;
+    public readonly cancelable: boolean = false;
+    public readonly composed: boolean = false;
+    public readonly isTrusted: boolean = false;
+    public readonly timeStamp: number = Date.now();
+    public cancelBubble: boolean = false;
+    public returnValue: boolean = true;
+    public type: string;
+
+    public constructor(type: string) {
+        this.type = type;
+    }
+
+    public get currentTarget(): EventTarget | null {
+        return this.currentEventTarget;
+    }
+
+    public get defaultPrevented(): boolean {
+        return this.defaultPreventedState;
+    }
+
+    public get eventPhase(): number {
+        return this.targetEventTarget === null ? this.NONE : this.AT_TARGET;
+    }
+
+    public get immediatePropagationStopped(): boolean {
+        return this.immediatePropagationStoppedState;
+    }
+
+    public get srcElement(): EventTarget | null {
+        return this.targetEventTarget;
+    }
+
+    public get target(): EventTarget | null {
+        return this.targetEventTarget;
+    }
+
+    public clearCurrentTarget(): void {
+        this.currentEventTarget = null;
+    }
+
+    public composedPath(): EventTarget[] {
+        if (this.targetEventTarget === null) {
+            return [];
+        }
+
+        return [this.targetEventTarget];
+    }
+
+    public initEvent(
+        type: string,
+        _bubbles?: boolean,
+        _cancelable?: boolean,
+    ): void {
+        if (this.targetEventTarget !== null) {
+            return;
+        }
+
+        this.type = type;
+    }
+
+    public preventDefault(): void {
+        this.defaultPreventedState = true;
+        this.returnValue = false;
+    }
+
+    public setCurrentTarget(currentTarget: EventTarget): void {
+        this.currentEventTarget = currentTarget;
+
+        this.targetEventTarget ??= currentTarget;
+    }
+
+    public stopImmediatePropagation(): void {
+        this.immediatePropagationStoppedState = true;
+        this.stopPropagation();
+    }
+
+    public stopPropagation(): void {
+        this.cancelBubble = true;
+    }
+}
+
 class MessagePortEventTarget implements EventTarget {
     private readonly listeners: Map<string, MessagePortEventListenerEntry[]> =
         new Map<string, MessagePortEventListenerEntry[]>();
@@ -50,7 +142,7 @@ class MessagePortEventTarget implements EventTarget {
         options?: boolean | AddEventListenerOptions,
     ): void {
         if (callback === null) {
-            return void 0;
+            return;
         }
 
         const normalizedOptions: MessagePortEventListenerOptions =
@@ -66,7 +158,7 @@ class MessagePortEventTarget implements EventTarget {
                     once: normalizedOptions.once,
                 },
             ]);
-            return void 0;
+            return;
         }
 
         for (const listener of listeners) {
@@ -74,7 +166,7 @@ class MessagePortEventTarget implements EventTarget {
                 listener.callback === callback &&
                 listener.capture === normalizedOptions.capture
             ) {
-                return void 0;
+                return;
             }
         }
 
@@ -130,7 +222,7 @@ class MessagePortEventTarget implements EventTarget {
         options?: boolean | EventListenerOptions,
     ): void {
         if (callback === null) {
-            return void 0;
+            return;
         }
 
         const capture: boolean =
@@ -139,7 +231,7 @@ class MessagePortEventTarget implements EventTarget {
             this.listeners.get(type);
 
         if (typeof listeners === "undefined") {
-            return void 0;
+            return;
         }
 
         for (let index: number = 0; index < listeners.length; index += 1) {
@@ -160,105 +252,9 @@ class MessagePortEventTarget implements EventTarget {
                     this.listeners.delete(type);
                 }
 
-                return void 0;
+                return;
             }
         }
-    }
-}
-
-class MessagePortEvent implements Event {
-    private currentEventTarget: EventTarget | null = null;
-    private defaultPreventedState: boolean = false;
-    private immediatePropagationStoppedState: boolean = false;
-    private targetEventTarget: EventTarget | null = null;
-
-    public readonly AT_TARGET: 2 = 2;
-    public readonly BUBBLING_PHASE: 3 = 3;
-    public readonly CAPTURING_PHASE: 1 = 1;
-    public readonly NONE: 0 = 0;
-    public readonly bubbles: boolean = false;
-    public readonly cancelable: boolean = false;
-    public readonly composed: boolean = false;
-    public readonly isTrusted: boolean = false;
-    public readonly timeStamp: number = Date.now();
-    public cancelBubble: boolean = false;
-    public returnValue: boolean = true;
-    public type: string;
-
-    public constructor(type: string) {
-        this.type = type;
-    }
-
-    public get currentTarget(): EventTarget | null {
-        return this.currentEventTarget;
-    }
-
-    public get defaultPrevented(): boolean {
-        return this.defaultPreventedState;
-    }
-
-    public get eventPhase(): number {
-        return this.targetEventTarget === null ? this.NONE : this.AT_TARGET;
-    }
-
-    public get immediatePropagationStopped(): boolean {
-        return this.immediatePropagationStoppedState;
-    }
-
-    public get srcElement(): EventTarget | null {
-        return this.targetEventTarget;
-    }
-
-    public get target(): EventTarget | null {
-        return this.targetEventTarget;
-    }
-
-    public clearCurrentTarget(): void {
-        this.currentEventTarget = null;
-    }
-
-    public composedPath(): EventTarget[] {
-        if (this.targetEventTarget === null) {
-            return [];
-        }
-
-        return [
-            this.targetEventTarget,
-        ];
-    }
-
-    public initEvent(
-        type: string,
-        _bubbles?: boolean,
-        _cancelable?: boolean,
-    ): void {
-        if (this.targetEventTarget !== null) {
-            return void 0;
-        }
-
-        this.type = type;
-    }
-
-    public preventDefault(): void {
-        this.defaultPreventedState = true;
-        this.returnValue = false;
-    }
-
-    public setCurrentTarget(currentTarget: EventTarget): void {
-        this.currentEventTarget = currentTarget;
-
-        if (this.targetEventTarget === null) {
-            this.targetEventTarget = currentTarget;
-        }
-    }
-
-    public stopImmediatePropagation(): void {
-        this.immediatePropagationStoppedState = true;
-        this.stopPropagation();
-    }
-
-    public stopPropagation(): void {
-        this.cancelBubble = true;
     }
 }
 
@@ -289,7 +285,7 @@ class MessagePortMessageEvent<TData = unknown>
         ports?: MessagePort[],
     ): void {
         if (this.target !== null) {
-            return void 0;
+            return;
         }
 
         this.type = type;
